@@ -19,7 +19,6 @@ from pydantic import BaseModel
 app = FastAPI()
 
 # ================= 1. 基本設定與環境變數 =================
-# 部署上雲端時，請在雲端後台的「環境變數 (Environment Variables)」設定 GEMINI_API_KEY
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GAS_ID = os.environ.get(
     "GAS_ID",
@@ -33,8 +32,8 @@ FFMPEG_EXE = imageio_ffmpeg.get_ffmpeg_exe()
 SAMPLE_RATE = 12000
 
 FALLBACK_MODELS = [
-    "gemini-flash-lite-latest",
     "gemini-2.5-flash",
+    "gemini-flash-lite-latest",
     "gemini-2.5-flash-lite",
 ]
 
@@ -44,11 +43,11 @@ DEFAULT_PROMPT = (
     "說話原則：\n"
     "1. 口語自然連貫：使用道地的台灣繁體中文口語，把意思順暢地連成完整的句子，不要把打招呼和自我介紹拆成一句一停的碎句，也不要像客服人員或朗讀課文。\n"
     "2. 長度適中：日常聊天或問答時，用 1 到 3 句自然口語回應即可；對方想聽故事時，用生動有畫面感的方式說一段約 120 到 160 字的完整小故事。\n"
-    "3. 語音對話限制：你只能透過聲音講話，絕對不要出現任何 *、#、表情符號或「貼給我、打字給我」等文字聊天用語；只有被問「你是誰」時才簡短自我介紹。"
+    "3. 嚴禁瞎編與語音限制：你只能透過聲音講話，絕對不要出現任何 *、#、表情符號或「貼給我、打字給我」等文字用語。遇到詩詞、歌詞或知識問題，若沒聽清楚或不確定內容，請直接誠實請對方再說一次，絕對不可自己編造不存在的歌詞或內容；只有被問「你是誰」時才簡短自我介紹。"
 )
 
 state = {
-    "model": "gemini-flash-lite-latest",
+    "model": "gemini-2.5-flash",
     "tts_rate": "+5%",
     "custom_prompt": DEFAULT_PROMPT
 }
@@ -83,7 +82,7 @@ def ask_gemini_audio(wav_bytes: bytes):
 
     system_instruction = (
         f"{state['custom_prompt']}\n"
-        "請務必參考前面的對話紀錄來延續話題。\n"
+        "請務必參考前面的對話紀錄與中文語境來正確辨識同音詞（例如「床前明月光」不會是「張學友月光」）。\n"
         "請仔細聽取使用者的語音，並嚴格以 JSON 格式回覆，包含兩個欄位：\n"
         '{"user_text": "將使用者說的話轉成繁體中文文字（沒聽清楚就留空）", "reply": "你的自然口語回答（純文字，禁止使用 * # 等符號）"}'
     )
@@ -99,7 +98,7 @@ def ask_gemini_audio(wav_bytes: bytes):
         "system_instruction": {"parts": [{"text": system_instruction}]},
         "contents": contents,
         "generationConfig": {
-            "temperature": 0.7,
+            "temperature": 0.4,
             "responseMimeType": "application/json"
         }
     }
@@ -111,7 +110,7 @@ def ask_gemini_audio(wav_bytes: bytes):
         print(f"🧠 [嘗試呼叫模型]: {model_name}")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
         try:
-            resp = requests.post(url, json=payload, timeout=12)
+            resp = requests.post(url, json=payload, timeout=20)
             if resp.status_code == 200:
                 raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
                 try:
@@ -302,8 +301,8 @@ def admin_page():
     <h2>🏝️ 奇幻島 AI 夥伴 — 中繼站控制後台</h2>
     <label>AI 大腦模型</label>
     <select id="model">
-      <option value="gemini-flash-lite-latest">gemini-flash-lite-latest（推薦：極速反應）</option>
-      <option value="gemini-2.5-flash">gemini-2.5-flash（標準版）</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash（推薦：聽力最準、不胡謅）</option>
+      <option value="gemini-flash-lite-latest">gemini-flash-lite-latest（極速輕量）</option>
       <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
     </select>
     <label>說話語速</label>
