@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+requests
+edge-tts
+imageio-ffmpeg
+pydantic
